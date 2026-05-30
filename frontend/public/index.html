@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker</title>
+  <script src="/config.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #f5f0e8;
+      color: #2c2c2c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #1a3a2a;
+      color: #e8d9b0;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 4px solid #c9a84c;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      font-weight: normal;
+    }
+    header span.ledger-icon { font-size: 1.6rem; }
+
+    /* ── Layout ── */
+    .container { max-width: 1050px; margin: 0 auto; padding: 28px 20px; }
+
+    .grid { display: grid; grid-template-columns: 320px 1fr; gap: 28px; align-items: start; }
+
+    /* ── Cards ── */
+    .card {
+      background: #fffdf5;
+      border: 1px solid #d4c9a8;
+      border-radius: 4px;
+      box-shadow: 2px 2px 8px rgba(0,0,0,0.08);
+    }
+    .card-header {
+      background: #1a3a2a;
+      color: #e8d9b0;
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border-radius: 4px 4px 0 0;
+      border-bottom: 2px solid #c9a84c;
+    }
+    .card-body { padding: 18px; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5a4a2a;
+      margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #c0b090;
+      border-radius: 3px;
+      background: #fdfaf2;
+      font-family: 'Georgia', serif;
+      font-size: 0.92rem;
+      color: #2c2c2c;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #1a3a2a; }
+    textarea { resize: vertical; min-height: 60px; }
+
+    .btn {
+      display: inline-block;
+      padding: 9px 22px;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #1a3a2a; color: #e8d9b0; width: 100%; }
+    .btn-primary:hover { background: #244d38; }
+    .btn-danger { background: transparent; color: #8b1a1a; border: 1px solid #c9a8a8; padding: 4px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: #8b1a1a; color: #fff; }
+
+    /* ── Month picker ── */
+    .month-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+    }
+    .month-row input[type="month"] { flex: 1; }
+    .month-row .btn { width: auto; padding: 8px 14px; }
+
+    /* ── Summary strip ── */
+    .summary-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .sum-box {
+      background: #fffdf5;
+      border: 1px solid #d4c9a8;
+      border-top: 3px solid #c9a84c;
+      border-radius: 3px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .sum-box .label { font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase; color: #7a6a4a; }
+    .sum-box .value { font-size: 1.25rem; font-weight: bold; color: #1a3a2a; margin-top: 4px; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    thead th {
+      background: #f0ebe0;
+      color: #5a4a2a;
+      text-align: left;
+      padding: 8px 12px;
+      font-weight: normal;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      border-bottom: 2px solid #d4c9a8;
+    }
+    tbody tr { border-bottom: 1px solid #e8e0cc; transition: background 0.15s; }
+    tbody tr:hover { background: #fdf7e8; }
+    tbody td { padding: 9px 12px; vertical-align: middle; }
+    .cat-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      letter-spacing: 0.4px;
+      font-family: sans-serif;
+    }
+    .amount-cell { font-weight: bold; color: #1a3a2a; font-variant-numeric: tabular-nums; }
+    .note-cell { color: #7a6a4a; font-size: 0.8rem; font-style: italic; }
+    .empty-row td { text-align: center; padding: 32px; color: #a09070; font-style: italic; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: #1a3a2a; color: #e8d9b0;
+      padding: 12px 20px; border-radius: 4px;
+      border-left: 4px solid #c9a84c;
+      font-size: 0.88rem;
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Category colors ── */
+    .cat-Food        { background: #fef3c7; color: #92400e; }
+    .cat-Travel      { background: #dbeafe; color: #1e40af; }
+    .cat-Housing     { background: #d1fae5; color: #065f46; }
+    .cat-Entertainment { background: #ede9fe; color: #4c1d95; }
+    .cat-Healthcare  { background: #fee2e2; color: #7f1d1d; }
+    .cat-Shopping    { background: #fce7f3; color: #831843; }
+    .cat-Utilities   { background: #e0f2fe; color: #0c4a6e; }
+    .cat-Other       { background: #f3f4f6; color: #374151; }
+
+    @media(max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="ledger-icon">📒</span>
+  <h1>Expense Tracker</h1>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- LEFT: Add Expense Form -->
+    <div class="card">
+      <div class="card-header">Add Expense</div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="f-title" placeholder="e.g. Lunch at café" maxlength="80"/>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="f-amount" placeholder="0.00" min="0.01" step="0.01"/>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="f-category"></select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="f-date"/>
+        </div>
+        <div class="form-group">
+          <label>Note (optional)</label>
+          <textarea id="f-note" placeholder="Any extra detail…"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="addExpense()">+ Add Expense</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: List + Summary -->
+    <div>
+      <!-- Month picker -->
+      <div class="month-row">
+        <input type="month" id="month-picker"/>
+        <button class="btn btn-primary" onclick="loadAll()">View</button>
+      </div>
+
+      <!-- Summary boxes -->
+      <div class="summary-strip" id="summary-strip"></div>
+
+      <!-- Expense table -->
+      <div class="card">
+        <div class="card-header">Expenses</div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Note</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="expense-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = (window.API_URL || "http://localhost:8000");
+
+// ── Helpers ──────────────────────────────────────────
+function fmt(n) {
+  return "₹" + parseFloat(n).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function today() {
+  return new Date().toISOString().split("T")[0];
+}
+function currentMonth() {
+  return new Date().toISOString().slice(0,7);
+}
+function toast(msg, err=false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.background = err ? "#7f1d1d" : "#1a3a2a";
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+// ── Init ─────────────────────────────────────────────
+async function init() {
+  document.getElementById("f-date").value = today();
+  document.getElementById("month-picker").value = currentMonth();
+
+  const r = await fetch(`${API}/categories`);
+  const { categories } = await r.json();
+  const sel = document.getElementById("f-category");
+  categories.forEach(c => {
+    const o = document.createElement("option");
+    o.value = o.textContent = c;
+    sel.appendChild(o);
+  });
+
+  await loadAll();
+}
+
+// ── Load expenses + summary ───────────────────────────
+async function loadAll() {
+  const month = document.getElementById("month-picker").value;
+  await Promise.all([loadExpenses(month), loadSummary(month)]);
+}
+
+async function loadExpenses(month) {
+  const r = await fetch(`${API}/expenses?month=${month}`);
+  const { expenses } = await r.json();
+  const tbody = document.getElementById("expense-tbody");
+  if (!expenses.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No expenses recorded for this month.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = expenses.map(e => `
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.title}</td>
+      <td><span class="cat-badge cat-${e.category}">${e.category}</span></td>
+      <td class="amount-cell">${fmt(e.amount)}</td>
+      <td class="note-cell">${e.note || "—"}</td>
+      <td><button class="btn btn-danger" onclick="deleteExpense(${e.id})">✕</button></td>
+    </tr>
+  `).join("");
+}
+
+async function loadSummary(month) {
+  const r = await fetch(`${API}/summary?month=${month}`);
+  const data = await r.json();
+  const strip = document.getElementById("summary-strip");
+
+  let html = `<div class="sum-box">
+    <div class="label">Total</div>
+    <div class="value">${fmt(data.total)}</div>
+  </div>`;
+
+  (data.by_category || []).forEach(c => {
+    html += `<div class="sum-box">
+      <div class="label">${c.category}</div>
+      <div class="value">${fmt(c.total)}</div>
+    </div>`;
+  });
+
+  strip.innerHTML = html;
+}
+
+// ── Add expense ───────────────────────────────────────
+async function addExpense() {
+  const title    = document.getElementById("f-title").value.trim();
+  const amount   = parseFloat(document.getElementById("f-amount").value);
+  const category = document.getElementById("f-category").value;
+  const date     = document.getElementById("f-date").value;
+  const note     = document.getElementById("f-note").value.trim();
+
+  if (!title)        return toast("Please enter a title.", true);
+  if (!amount || amount <= 0) return toast("Enter a valid amount.", true);
+  if (!date)         return toast("Please pick a date.", true);
+
+  try {
+    const r = await fetch(`${API}/expenses`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, amount, category, date, note })
+    });
+    if (!r.ok) {
+      const err = await r.json();
+      return toast(err.detail || "Error adding expense.", true);
+    }
+    document.getElementById("f-title").value = "";
+    document.getElementById("f-amount").value = "";
+    document.getElementById("f-note").value = "";
+    toast("Expense added ✓");
+    // Switch month picker to match the added expense's month
+    document.getElementById("month-picker").value = date.slice(0,7);
+    await loadAll();
+  } catch(e) {
+    toast("Could not reach the server.", true);
+  }
+}
+
+// ── Delete expense ────────────────────────────────────
+async function deleteExpense(id) {
+  if (!confirm("Delete this expense?")) return;
+  try {
+    await fetch(`${API}/expenses/${id}`, { method: "DELETE" });
+    toast("Expense removed.");
+    await loadAll();
+  } catch(e) {
+    toast("Delete failed.", true);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
